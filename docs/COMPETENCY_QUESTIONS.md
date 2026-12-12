@@ -1,4 +1,7 @@
-# Competency questions (owner: Manas; CQ2–CQ6 are Aarya's learning swap)
+# Knowledge-graph competency questions
+
+Manas Gupta led the competency-question work; Aarya Pendharkar implemented CQ2–CQ6 as a learning swap.
+The [project README](../README.md#origins-and-contributions) summarizes the broader contribution record.
 
 Ontology adequacy = share of these 20 questions answerable by a SPARQL query over the KG
 (proposal §V-C, Grüninger & Fox). Each CQ gets a `.rq` file in

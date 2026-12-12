@@ -1,102 +1,88 @@
 # ClickLess Charge
 
-Provenance-aware conversational agent for EV charging planning — CSE 573 Semantic Web Mining,
-Fall 2026, Group 9 (Deepti Ravi Kumar, Aarya Balkrishna Pendharkar, Manas Tole, Hriday Pradhan,
-Ian Mello).
+[![CI](https://github.com/hridaypradhan/clickless-charge/actions/workflows/ci.yml/badge.svg)](https://github.com/hridaypradhan/clickless-charge/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![Project status: research prototype](https://img.shields.io/badge/status-research%20prototype-6f42c1)](#project-status-and-limitations)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/hridaypradhan/clickless-charge)
 
-One natural-language request → a verified charging itinerary (connector-compatible, battery-
-feasible under a documented energy model) → an explanation with sources and trade-offs → a
-Google Maps handoff **only after the driver approves**.
+ClickLess Charge is a provenance-aware conversational agent for verified EV charging plans. It combines natural-language request understanding, deterministic itinerary planning, independent feasibility verification, knowledge-graph evidence, and a local language model.
 
+One request becomes a connector-compatible, battery-feasible itinerary with sourced evidence and explicit trade-offs. A Google Maps handoff is created only after the driver approves an option.
+
+## How it works
+
+1. **Understand the trip.** Extract the origin, destination, vehicle, battery state, arrival target, connector constraints, detour limit, amenity preferences, and trade-off profile. Config C asks for missing safety-critical information instead of guessing.
+2. **Retrieve grounded candidates.** Find charging stations along the route from a versioned AFDC and OpenStreetMap snapshot. Config C enriches displayed evidence through a knowledge graph.
+3. **Plan and verify.** Build itineraries with deterministic energy and charging-time models, then independently replay each result against authoritative data and hard constraints.
+4. **Rank and explain.** Compare feasible plans using a minutes-equivalent cost model and present alternatives such as the least-detour or best-amenity option.
+5. **Hand off with approval.** Generate a Google Maps route only after the driver selects and approves an itinerary.
+
+See the checked-in [architecture guide](docs/ARCHITECTURE.md) or the generated, source-linked [interactive DeepWiki](https://deepwiki.com/hridaypradhan/clickless-charge) for a deeper system walkthrough.
+
+## Example
+
+```powershell
+python -m clickless plan --config C `
+  "From Downtown Los Angeles to Santa Monica in my Model 3 Long Range, `
+  I have 25% battery and want to arrive with at least 20%, `
+  and I'd like a coffee shop while I charge"
 ```
-PS> python -m clickless plan --config C "From Downtown Los Angeles to Santa Monica in my Model 3 Long Range, I have
-    25% battery and want to arrive with at least 20%, and I'd like a coffee shop while I charge"
-Stop at Los Angeles, CA - Industrial Street - Tesla Supercharger (NACS, 250 kW): charge 24% -> 28% in about 4 min (estimate).
-  Source: AFDC, cached snapshot (source updated 2026-06-18)
-  Nearby (requested): Daily Dose, Cafe Dulce Dos, Go Get Em Tiger
-Arrive in Santa Monica with about 22% after ~33 min total (9 min of detour).
-Why this ranks first (balanced priorities, in minutes-equivalent): driving 29 + charging 4 + detour penalty 5 + ...
-Other options:
-  Least detour: stop at 550 S. MAIN ST. - TOPAZ - Tesla Destination instead; about 11 min longer; ... loses coffee.
+
+Abbreviated output:
+
+```text
+Stop at Los Angeles, CA - Industrial Street - Tesla Supercharger
+  Charge 24% -> 28% in about 4 min (estimate)
+  Connector: NACS, 250 kW
+  Source: AFDC cached snapshot (source updated 2026-06-18)
+  Nearby: Daily Dose, Cafe Dulce Dos, Go Get Em Tiger
+
+Arrive in Santa Monica with about 22% after ~33 min total.
+Why this ranks first: driving 29 min + charging 4 min + detour penalty + ...
+Alternative: a lower-detour option that takes about 11 min longer and loses coffee.
+
 Open this route in Google Maps? (approval required)
 ```
 
-## What the system does
+Six end-to-end scenarios, including clarification, accessibility, infeasibility, multi-stop routing, and preference trade-offs, are documented in the [demo guide](docs/DEMO_SCRIPT.md).
 
-1. **Understand the request:** origin, destination, vehicle, battery now and on arrival, connectors, power, detour
-   limit, amenities and their priority, trade-off profile ("fastest", "no rush"). If a safety-critical value is
-   missing, Config C asks for it instead of guessing.
-2. **Retrieve** charging stations along the route from a versioned snapshot of AFDC stations and OSM amenities. Config C
-   adds evidence from a knowledge graph.
-3. **Plan and verify:** a deterministic planner builds itineraries that are connector-compatible and battery-feasible,
-   and an independent verifier checks them.
-4. **Rank and explain:** the recommended plan plus alternatives (fastest, best amenities, …), with every number
-   traceable to the plan and every claim to its source.
-5. **Hand off:** a Google Maps link, only after the driver approves an option.
+## Technical highlights
 
-## Configurations
+- **Deterministic itinerary search:** routed-leg energy simulation and label-setting search construct feasible single- and multi-stop plans.
+- **Independent verification:** a separate verifier replays complete itineraries and reports structured violations rather than trusting planner output.
+- **Comparable language stacks:** rules and TF-IDF provide a classical baseline; local Qwen and Sentence-BERT provide the modern language stack.
+- **Grounded evidence:** Config C adds knowledge-graph facts, source identifiers, and freshness labels to displayed evidence.
+- **Explicit trade-offs:** a minutes-equivalent cost model ranks feasible plans while preserving understandable alternatives.
+- **Safe interaction boundaries:** incomplete critical requests can trigger clarification, infeasible requests return grounded reasons, and external handoff requires approval.
+- **Frozen evaluation:** the repository includes the benchmark, annotations, aggregate reports, analyses, and run metadata used for the final comparison.
 
-All three share the same planner and verifier; they differ in understanding, retrieval and explanation
-(`configs/config_{a,b,c}.yaml`).
+## Evaluation highlights
 
-| Config | Summary |
-|---|---|
-| **A**, classical baseline | rules extraction, category-gated TF-IDF matching with a documented positive-score credit floor, weighted ranking, template explanation; rejects incomplete requests |
-| **B**, modern language stack | LLM extraction (Qwen3 8B, local via Ollama), Sentence-BERT matching, weighted ranking, template explanation |
-| **C**, hybrid | B + KG evidence, clarification questions, source and freshness labels, evidence-grounded explanation |
+All four evaluated configurations completed the frozen 100-item held-out TEST split without failed configurations, evaluation errors, or LLM fallbacks.
 
-`configs/config_c_nokg.yaml` (**C-noKG**) is the ablation without the KG. See [`evaluations/`](evaluations) for how
-the configurations are compared.
+| Outcome | Config A | Configs B/C | Scope |
+|---|---:|---:|---|
+| Exact request match | 0.380 | **0.720** | 100 held-out requests |
+| Oracle-feasible planning | 0.386 | **0.571** | Cases for which the independent oracle found a feasible plan |
+| nDCG@3 | 0.699 | **0.956** | 17 scoreable requests from a 21-item relevance subset |
 
-## Status (Dec 8)
+B, C, and the C-noKG ablation produced identical request-understanding and planning outcomes in the final run. Config C's measured distinction was complete KG source coverage for its displayed evidence—not a change in the selected plans. The nDCG subset is small and its confidence intervals are wide.
 
-- **A, B and C run end-to-end** on the final frozen real-data snapshot v1.
-- **The 150-item benchmark is frozen:** 50 dev / 100 test.
-- **Held-out evaluation is complete:** all four configurations ran on the frozen 100-item TEST split with no failed
-  configurations, errors or LLM fallbacks. The saved reports and analysis are in
-  [`evaluations/final/`](evaluations/final).
-- The independent planning oracle, route-distributed candidate retrieval and required accessible-restroom handling
-  are implemented.
-- **Headline TEST result:** B/C improved exact request match from 0.380 to 0.720 and oracle-feasible planning
-  from 0.386 to 0.571 relative to A. B, C and C-noKG produced identical understanding and planning outcomes;
-  Config C additionally provided complete KG source coverage for its displayed evidence.
-- **Ranking relevance subset:** B/C achieved nDCG@3 0.956 versus A's 0.699 on the 17 scoreable items. The
-  subset is small and its confidence intervals are wide; see [`evaluations/final/ndcg.md`](evaluations/final/ndcg.md).
-- Config A uses weighted ranking in the frozen evaluation. Logistic-regression training remains optional
-  post-evaluation work tracked in issue #79; it was not part of the reported A/B/C comparison.
+Evidence and caveats:
 
-There are currently no expected-failure (`xfail`) tests. Open follow-up work is tracked in GitHub issues rather
-than encoded as expected test failures.
+- [Final TEST analysis](evaluations/final/ANALYSIS.md)
+- [Recomputed final report](evaluations/final/20261128T100314Z_recomputed/report.md)
+- [Ranking relevance and nDCG analysis](evaluations/final/ndcg.md)
+- [Double-annotation agreement](evaluations/final/double_annotation_agreement.md)
+- [Evaluation methodology and reproduction](evaluations/README.md)
 
-## Repository layout
+## Quick start
 
-| Course category | Where | What |
-|---|---|---|
-| **CODE** | [`src/`](src) | `src/clickless/`: the system (pipeline, NLU, retrieval + KG, planning, ranking, explanation, handoff). `src/evaluation/`: benchmark tooling, independent oracle, metrics, statistics, report |
-| | [`scripts/`](scripts) | one-off build scripts (e.g. the route cache) |
-| | [`configs/`](configs) | configuration A/B/C wiring and the energy, trade-off, relaxation and retrieval parameters |
-| **DATA** | [`data/`](data) | synthetic test fixtures, curated vehicle table, the snapshot manifest. The snapshot itself is downloaded (see below) |
-| | [`benchmark/`](benchmark) | the 150 annotated requests, the frozen 50 dev / 100 test split, double annotations |
-| **EVALUATIONS** | [`evaluations/`](evaluations) | methodology (oracle, metrics, split, statistics), how to reproduce, and the reports we cite |
-| other | [`tests/`](tests), [`docs/`](docs) | unit/integration tests; architecture, team plan, annotation guide, demo script, design decisions (`docs/decisions/`) |
+Python 3.10 or newer is required. The shortest path uses Config A and the bundled fixture data, so it needs no snapshot, language model, API key, or network service.
 
-Owners by module:
+### 1. Create an environment and install
 
-| Path | What | Owner |
-|---|---|---|
-| `src/clickless/contracts/` | shared Pydantic types + stage Protocols | everyone (2 approvals) |
-| `src/clickless/data/`, `handoff/`, `data/` | AFDC/OSM/vehicle ingestion, provenance, snapshot; Maps URLs + approval gate | Aarya |
-| `src/clickless/nlu/`, `explain/` | rules/spaCy/LLM extraction, clarification, priority phrases; explanations | Deepti |
-| `src/clickless/retrieval/` | corridor retrieval, TF-IDF/SBERT matching, ontology + KG | Manas |
-| `src/clickless/planning/`, `ranking/` | routing, energy, charging-time estimate, filters, planner, verifier, relaxation; cost + trade-offs | Hriday |
-| `src/evaluation/`, `benchmark/`, `evaluations/` | benchmark schema/splits, independent oracle, metrics, statistics, harness, reports | Ian |
-| `src/clickless/pipeline.py` | orchestration, config wiring | weekly integration captain |
-
-## Setup
-
-Run these commands from the repository root. Python 3.10 or newer is required.
-
-### Windows PowerShell
+Windows PowerShell:
 
 ```powershell
 py -m venv .venv
@@ -104,14 +90,7 @@ py -m venv .venv
 python -m pip install -e ".[dev,nlp,kg]"
 ```
 
-If PowerShell blocks activation, allow local scripts for only the current terminal and try again:
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
-.\.venv\Scripts\Activate.ps1
-```
-
-### macOS and Linux
+macOS or Linux:
 
 ```bash
 python3 -m venv .venv
@@ -119,78 +98,125 @@ source .venv/bin/activate
 python -m pip install -e ".[dev,nlp,kg]"
 ```
 
-The `nlp` extra installs Sentence-BERT for Configs B/C; `kg` installs rdflib for Config C. After
-activation, the same direct Python commands work in both shells:
-
-| Task | Direct command |
-|---|---|
-| Run the test suite | `python -m pytest` |
-| Run the fixture demo | `python -m clickless plan --config A --no-input "From Phoenix to Flagstaff in my Spark LR, I have 65% battery and want to arrive with at least 20%, lunch stop and a wheelchair accessible restroom please"` |
-| Verify the downloaded snapshot | `python -m clickless.data.snapshot_report --verify-only` |
-| Validate benchmark files | `python -c "from evaluation.schema import load_items; [print(split, len(load_items('benchmark/requests/' + split))) for split in ('raw', 'dev', 'test')]"` |
-
-GNU Make is optional. Where it is installed, `make setup`, `make test`, `make demo`,
-`make snapshot-verify` and `make bench-check` are aliases for the corresponding direct commands.
-Windows contributors do not need to install Make.
-
-CI runs the full non-network suite on Linux and a focused CLI, pipeline, benchmark and fixture-demo
-smoke on Windows and macOS. Snapshot and local-model checks remain manual because those artifacts
-are intentionally not stored in git.
-
-**Snapshot (real data).** It isn't in git. Download `snapshot-v1.zip` from the repository's GitHub release
-`snapshot-v1` (or the team drive) and unzip it into `data/snapshot/`, so that `data/snapshot/MANIFEST.json`,
-`stations.json` and `routes/` exist. Then verify it:
-```bash
-python -m clickless.data.snapshot_report --verify-only   # = make snapshot-verify; must print: verify_manifest() -> [] (intact)
-```
-The app refuses to load a snapshot that doesn't match its manifest. Building a snapshot yourself is described in
-`data/snapshot/README.md`.
-
-**LLM (Configs B and C).** Run Ollama with `qwen3:8b` at the pinned digest (`docs/VOYAGER_LOCAL.md`). The app doesn't
-read `.env` by itself; set the variables in the shell:
-```powershell
-$env:CLICKLESS_DATA_SOURCE = "snapshot"            # default is the synthetic fixtures
-$env:VOYAGER_BASE_URL = "http://localhost:11434/v1"
-Remove-Item Env:VOYAGER_API_KEY -ErrorAction SilentlyContinue  # local Ollama needs no key
-# Bash: export CLICKLESS_DATA_SOURCE=snapshot VOYAGER_BASE_URL=http://localhost:11434/v1; unset VOYAGER_API_KEY
-```
-
-`VOYAGER_API_KEY` is a generic bearer-token variable despite its name: a hosted OpenAI-compatible
-endpoint can use its own provider-issued key. A standard OpenAI API key is not a drop-in replacement
-for the reproducible project setup because Configs B/C pin `qwen3:8b`; changing to a model offered by
-another provider changes the evaluated configuration. Outside-ASU users can run the pinned model
-locally through Ollama without any API key. See `docs/VOYAGER_LOCAL.md` for provider requirements.
-
-## Running it
-
-| | |
-|---|---|
-| `python -m clickless plan --config C "<request>"` | plan one request; asks clarification questions and asks before the Maps handoff |
-| `python -m clickless plan --config A "<request>" --json` | the full `PlanResult` as JSON; `--no-input` never prompts |
-| `make demo` | Config A on the synthetic fixture world (no snapshot or LLM needed) |
-| `docs/DEMO_SCRIPT.md` | the six demo scenarios on the snapshot, with setup and warm-up |
-
-Only trips whose route is in the snapshot's route cache can be planned.
-
-## Evaluating it
+### 2. Run the fixture demo
 
 ```bash
-python -m evaluation.report --configs A B C --split dev   # = make eval-dev; or make eval-dev CONFIGS="A B"
-python -m evaluation.report --configs C-noKG --split dev  # KG ablation
-python -m evaluation.report --from results/<timestamp>    # rebuild a report from saved runs
-make bench-check                                          # validate every benchmark file
+python -m clickless plan --config A --no-input "From Phoenix to Flagstaff in my Spark LR, I have 65% battery and want to arrive with at least 20%, lunch stop and a wheelchair accessible restroom please"
 ```
-Evaluation needs the snapshot. A `--split` run (dev, test) on the synthetic fixture world is refused before anything
-runs (#119): set `CLICKLESS_DATA_SOURCE=snapshot` first. For a quick smoke run on the fixtures, pass
-`--items benchmark/requests/dev/fixture_smoke.jsonl` instead of a split.
 
-Runs write `results/<timestamp>/report.md` + CSVs (git-ignored). The held-out test split needs `--final`. The
-methodology and how to reproduce are in [`evaluations/README.md`](evaluations/README.md).
+### 3. Enable Configs B and C
 
-## Read next
-1. `docs/ARCHITECTURE.md`: pipeline, config wiring, dependency rules
-2. `docs/TEAM_PLAN.md`: ownership, learning swaps, captain rotation, timeline
-3. `docs/TRADEOFFS.md`: response to the TA's trade-off feedback
-4. `evaluations/README.md`: evaluation methodology
-5. `CONTRIBUTING.md`: how to work without stepping on each other
-6. `docs/VOYAGER_LOCAL.md`: local Qwen setup and model comparison
+Configs B and C replace the classical request-understanding stack with local Qwen and Sentence-BERT. Config C also enables knowledge-graph evidence and clarification.
+
+1. Install and run Ollama with the pinned `qwen3:8b` model described in the [local Qwen guide](docs/VOYAGER_LOCAL.md). Using another model changes the evaluated configuration.
+2. Download and verify the frozen real-data snapshot by following the [snapshot guide](data/snapshot/README.md).
+3. Point the application at both services:
+
+   Windows PowerShell:
+
+   ```powershell
+   $env:CLICKLESS_DATA_SOURCE = "snapshot"
+   $env:VOYAGER_BASE_URL = "http://localhost:11434/v1"
+   Remove-Item Env:VOYAGER_API_KEY -ErrorAction SilentlyContinue
+   python -m clickless.data.snapshot_report --verify-only
+   python -m clickless plan --config C "<your request>"
+   ```
+
+   macOS or Linux:
+
+   ```bash
+   export CLICKLESS_DATA_SOURCE=snapshot
+   export VOYAGER_BASE_URL=http://localhost:11434/v1
+   unset VOYAGER_API_KEY
+   python -m clickless.data.snapshot_report --verify-only
+   python -m clickless plan --config C "<your request>"
+   ```
+
+The verification command must report `verify_manifest() -> [] (intact)`. The detailed guide covers the pinned model digest, Ollama warm-up, hosted-provider compatibility, and smoke tests.
+
+## Configurations
+
+Every configuration uses the same planner and verifier. The variations isolate changes in request understanding, candidate matching, evidence, and explanation.
+
+| Configuration | Request understanding | Matching and evidence | Interaction and explanation |
+|---|---|---|---|
+| **A — classical baseline** | Rules | Category-gated TF-IDF | Rejects incomplete requests; template explanation |
+| **B — modern language stack** | Local Qwen 3 8B | Sentence-BERT | Rejects incomplete requests; template explanation |
+| **C — hybrid** | Local Qwen 3 8B | Sentence-BERT + KG evidence | Clarification, source/freshness labels, grounded explanation |
+| **C-noKG — ablation** | Local Qwen 3 8B | Sentence-BERT without KG evidence | Config C behavior without the KG contribution |
+
+The profiles are wired in [`configs/config_a.yaml`](configs/config_a.yaml), [`config_b.yaml`](configs/config_b.yaml), [`config_c.yaml`](configs/config_c.yaml), and [`config_c_nokg.yaml`](configs/config_c_nokg.yaml).
+
+## Usage
+
+| Task | Command |
+|---|---|
+| Interactive grounded plan | `python -m clickless plan --config C "<request>"` |
+| Noninteractive JSON result | `python -m clickless plan --config A --no-input --json "<request>"` |
+| Fixture demonstration | `python -m clickless plan --config A --no-input "From Phoenix to Flagstaff in my Spark LR, I have 65% battery, lunch stop"` |
+| Run the non-network tests | `python -m pytest -m "not network"` |
+
+GNU Make is optional; the direct Python commands work on Windows, macOS, and Linux. Real-data planning is limited to routes available in the frozen snapshot's route cache.
+
+## Data and reproducibility
+
+The frozen snapshot contains versioned AFDC charging stations, OpenStreetMap amenities, cached route measurements, and curated vehicle information. Its large generated files are distributed separately rather than committed to Git. The repository retains the integrity manifest, build and validation code, benchmark, annotations, and evaluation artifacts.
+
+- [Download the frozen `snapshot-v1` release](https://github.com/hridaypradhan/clickless-charge/releases/tag/snapshot-v1)
+- [Snapshot download, verification, and build process](data/snapshot/README.md)
+- [Data layout and provenance](data/README.md)
+- [Frozen benchmark](benchmark/README.md)
+- [Annotation guide](docs/ANNOTATION_GUIDE.md)
+- [Evaluation reproduction](evaluations/README.md)
+
+## Repository map
+
+| Path | Purpose |
+|---|---|
+| [`src/clickless/`](src/clickless) | Runtime pipeline: contracts, data, NLU, retrieval, KG, planning, ranking, explanation, and handoff |
+| [`src/evaluation/`](src/evaluation) | Benchmark harness, independent oracle, metrics, statistics, and reporting |
+| [`configs/`](configs) | Configuration wiring and energy, retrieval, relaxation, and trade-off policies |
+| [`benchmark/`](benchmark) | Frozen requests, DEV/TEST split, relevance labels, and double annotations |
+| [`evaluations/`](evaluations) | Methodology, stored reports, machine-readable summaries, and final analyses |
+| [`tests/`](tests) | Unit, integration, contract, property, and smoke tests |
+| [`docs/`](docs) | Architecture, operational guides, competency questions, and decision records |
+
+## Project status and limitations
+
+ClickLess Charge is a research prototype, not a production navigation or charging-availability service.
+
+- Station, amenity, vehicle, and route data come from a frozen snapshot; live charger occupancy and outages are not represented.
+- Only trips covered by the snapshot's route cache can be planned without building additional routes.
+- Energy use, arrival battery state, and charging duration are model estimates, not guarantees.
+- Configs B and C require the pinned local language model for evaluated behavior.
+- Google Maps is a handoff target, not an integrated routing authority, and the link is created only after approval.
+- The final aggregate reports and analyses are preserved. The original per-item JSON outputs from the 100-item final run were not retained in Git.
+- The system has not been deployed as a public or production service.
+
+## Origins and contributions
+
+ClickLess Charge was originally developed by a five-person Arizona State University team for CSE 573 Semantic Web Mining in Fall 2026. This repository is Hriday Pradhan's maintained portfolio fork; the [upstream repository](https://github.com/aaryapendharkar/G9---P4-ClickLess-AI----Conversational-Agent), [Issues](https://github.com/aaryapendharkar/G9---P4-ClickLess-AI----Conversational-Agent/issues), and [Pull Requests](https://github.com/aaryapendharkar/G9---P4-ClickLess-AI----Conversational-Agent/pulls) preserve the collaborative development record.
+
+| Contributor | Primary ownership and significant merged work |
+|---|---|
+| **Hriday Pradhan** | Routing and cached OSRM integration; energy, charging-time, vehicle AC-acceptance, and accessibility constraints; multi-stop itinerary search, verification, and minimum-cost relaxation; ranking and trade-off presentation; real TF-IDF amenity matching and credit-policy analysis; Config C evidence integration; CLI clarification flow; benchmark requests and blind annotations; cross-platform setup and CI |
+| **Aarya Balkrishna Pendharkar** | AFDC/OSM ingestion, normalization, provenance, curated vehicles, place geocoding, snapshot construction and release automation, route-cache workflows, Google Maps URLs and approval gate, KG competency-query coverage, benchmark annotations, and repository governance |
+| **Deepti Ravi Kumar** | Rules and local-Qwen extraction, prompt and Voyager-client integration, connector/place/SoC/model-year parsing, multi-turn clarification, priority phrases, LLM fallback diagnostics, grounded explanations, local-model setup, benchmark annotations, and handoff metrics |
+| **Manas Tole** | Corridor and indexed retrieval, shared preference-category gating, Sentence-BERT matching, ontology, knowledge graph, and competency queries |
+| **Ian Mello** | Benchmark schema, splits, relevance packets, and agreement analysis; distributed candidate retrieval; independent planning oracle; request, planning, trade-off, grounding, handoff, latency, provenance, and nDCG metrics; final-run safeguards, statistical analysis, and stored reports |
+
+Shared contracts required team review, and pipeline integration rotated among team members. The ownership table describes primary responsibility rather than exclusive authorship; the commit, Issue, and Pull Request history provides the detailed record.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md) — pipeline structure, configuration wiring, and dependency boundaries
+- [Interactive DeepWiki](https://deepwiki.com/hridaypradhan/clickless-charge) — generated, source-linked architecture documentation and repository Q&A
+- [Demo guide](docs/DEMO_SCRIPT.md) — six prepared end-to-end scenarios
+- [Snapshot guide](data/snapshot/README.md) — download, verification, construction, and publishing
+- [Local Qwen setup](docs/VOYAGER_LOCAL.md) — Ollama, pinned model, provider compatibility, and smoke tests
+- [Evaluation methodology](evaluations/README.md) — benchmark, metrics, oracle, and reproduction
+- [Final evaluation artifacts](evaluations/final/README.md) — reports, supplementary analyses, and artifact boundaries
+- [Trade-off model](docs/TRADEOFFS.md) — feasibility-first ranking and minutes-equivalent costs
+- [Independent oracle](docs/EVALUATION_ORACLE.md) — evaluation-only feasibility model and disagreement handling
+- [Architecture decisions](docs/decisions) — rationale, consequences, and approval history
+- [Contributing](CONTRIBUTING.md) — development workflow, tests, data handling, and ADR process

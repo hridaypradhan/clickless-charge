@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Interactive technical documentation
+    url: https://deepwiki.com/hridaypradhan/clickless-charge
+    about: Explore generated, source-linked architecture documentation and repository Q&A before opening an Issue.
+  - name: Original collaborative history
+    url: https://github.com/aaryapendharkar/G9---P4-ClickLess-AI----Conversational-Agent/issues
+    about: Search the upstream course-project Issues for historical decisions and prior work.

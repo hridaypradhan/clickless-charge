@@ -1,4 +1,7 @@
-# benchmark/ (owner: Ian; everyone authors)
+# Benchmark corpus and annotations
+
+Ian Mello led the benchmark schema, split and evaluation infrastructure; every team member authored requests.
+The [project README](../README.md#origins-and-contributions) summarizes actual merged contributions.
 
 ```
 requests/raw/<author>.jsonl   # each member writes 30 items here (one JSON object per line)

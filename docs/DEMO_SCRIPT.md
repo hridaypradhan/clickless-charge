@@ -1,9 +1,12 @@
-# Presentation demo script
+# Reproducible manual demo
 
-> **Historical presentation runbook.** This script records the six scenarios and machine preparation used for
-> the course presentation. It remains useful for a reproducible manual demonstration, but its Nov 21 timings and
-> example choices are historical rather than claims about the final held-out evaluation. Current evaluation results
-> are indexed in `evaluations/final/README.md`.
+Use this guide to exercise six end-to-end Config C scenarios against the frozen snapshot. It is a focused manual
+demonstration, not a replacement for the automated evaluation documented in
+[`evaluations/final/README.md`](../evaluations/final/README.md).
+
+> **Historical presentation context.** The scenarios and machine-preparation notes originated in the course
+> presentation runbook. Nov. 21 timings, presentation-specific wording and expected outputs are preserved as
+> historical context; verify behavior on the current checkout before presenting it as a current result.
 
 Six scenarios, all on the snapshot with Config C (Qwen3 8B parser + KG evidence + source labels).
 Every scenario below uses places that are in the snapshot gazetteer and routes that are in the route

@@ -1,9 +1,10 @@
-# Team plan: who owns what, how we learn from each other, how we avoid conflicts
+# Historical semester team plan
 
-> **Historical execution plan.** This file preserves the semester's ownership model, learning swaps and
-> original recovery schedule. Milestone dates and day-one instructions below are not the current project status.
-> For the completed frozen evaluation and current implementation, see `README.md`, `docs/ARCHITECTURE.md` and
-> `evaluations/final/README.md`.
+> **Historical record.** This file preserves the semester's ownership model, learning swaps and original
+> recovery schedule. It is not the current contribution workflow: see [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+> For actual merged contributions, the current implementation and the completed frozen evaluation, see the
+> [project README](../README.md#origins-and-contributions), [`ARCHITECTURE.md`](ARCHITECTURE.md) and
+> [`evaluations/final/README.md`](../evaluations/final/README.md).
 
 ## 1. Ownership (unchanged from proposal §VII, mapped to folders)
 

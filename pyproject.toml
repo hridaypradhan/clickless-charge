@@ -5,8 +5,26 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "clickless-charge"
 version = "0.1.0"
-description = "Provenance-aware conversational agent for EV charging planning (CSE 573, Group 9)"
+description = "Provenance-aware conversational agent for verified EV charging plans"
+readme = "README.md"
 requires-python = ">=3.10"
+keywords = [
+  "ev-charging",
+  "route-planning",
+  "conversational-ai",
+  "knowledge-graph",
+  "provenance",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
   "pydantic>=2.5",
   "pyyaml>=6",
@@ -23,6 +41,12 @@ dev = ["pytest>=8", "ruff>=0.5", "scipy>=1.11", "hypothesis>=6"]
 
 [project.scripts]
 clickless = "clickless.cli:main"
+
+[project.urls]
+Repository = "https://github.com/hridaypradhan/clickless-charge"
+Documentation = "https://deepwiki.com/hridaypradhan/clickless-charge"
+Issues = "https://github.com/hridaypradhan/clickless-charge/issues"
+"Frozen snapshot" = "https://github.com/hridaypradhan/clickless-charge/releases/tag/snapshot-v1"
 
 [tool.setuptools.packages.find]
 where = ["src"]

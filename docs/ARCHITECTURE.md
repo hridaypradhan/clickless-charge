@@ -1,6 +1,6 @@
 # Architecture
 
-## Online pipeline (proposal Fig. 1) → code
+## Online request pipeline
 
 ```mermaid
 flowchart TD
@@ -44,7 +44,11 @@ Orchestration: `src/clickless/pipeline.py`. Configs choose implementations:
 | explainer | template | template | grounded_llm (template + KG evidence) |
 | selector (trade-offs) | tradeoff | tradeoff | tradeoff |
 
-Planner, filters, verifier and the approval gate are identical in all configs (proposal Table II).
+Planner, filters, verifier, trade-off selection, and the approval gate are shared across all
+configurations.
+
+`C-noKG` is the Config C evaluation ablation: it keeps C's language stack and interaction behavior
+while removing KG enrichment and evidence credit.
 
 ## Offline pipeline
 
@@ -68,7 +72,20 @@ subclass/subproperty axioms, and the stored graph holds no `prov:` triples (ADR 
 5. All randomness seeded; LLM temperature 0; prompts versioned; data frozen by hash; embedding
    models pinned by commit.
 
-## Implementation status (Dec 8)
+## Evaluation boundary
+
+This document describes the implementation maintained in the portfolio fork, which was created
+from upstream commit `56da2ff`. The published 100-item held-out TEST evaluation ran at commit
+`e810f93` against
+`snapshot:96dfbabb4837`. Results in [`evaluations/final/`](../evaluations/final/) apply to that
+frozen code, configuration, model, and snapshot boundary.
+
+Later merged work includes the nDCG supplementary analysis, sourced vehicle AC-acceptance limits,
+and Config C model-year clarification. These changes improve the current repository but are not
+retroactively part of the original 100-item TEST run. Documentation must identify a separate
+evaluation before attributing new outcome claims to post-boundary behavior.
+
+## Current implementation status
 
 | Component | Status |
 |---|---|
@@ -79,25 +96,27 @@ subclass/subproperty axioms, and the stored graph holds no `prov:` triples (ADR 
 | SBERT matcher (B, C) | Sentence-BERT cosine on the shared amenity documents (`retrieval/documents.py`); model pinned by commit in `configs/retrieval.yaml`, CPU, embeddings cached in `data/cache/sbert/`; other categories score 0 (category gate, ADR 0013) |
 | cached router + detour | implemented: frozen route-cache lookup with measured route geometry; deterministic geometry remains the documented fallback where allowed |
 | runtime OSRM routing | strict client, local cache, waypoint routing, verifier measurement, and temporary-failure fallback with user-visible estimate warnings implemented |
-| energy model, charging-time estimate | vehicle-aware DC and AC acceptance limits implemented; unknown AC limits preserve the deterministic estimate with a driver-visible warning (ADR 0022) |
+| energy model, charging-time estimate | vehicle-aware DC and AC acceptance limits implemented; unknown AC limits preserve the deterministic estimate with a driver-visible warning (ADR 0022). The AC-acceptance additions were merged after the frozen TEST run |
 | filters | v1: native connectors at any level + documented adapters at DC fast ports; a stated connector override only narrows (ADR 0012) |
 | planner | v4 forward label-setting search with Pareto pruning, separate +15% consumption robustness, and comfort meal-stop top-ups to the pre-taper threshold |
 | verifier | v3 independently replays SoC and validates station, connector, power, continuity, route-distance and detour claims; generated boundary tests cover tolerances and charge limits |
-| weighted cost, trade-off selector | v1: B uses minutes-equivalent weighted cost; C additionally credits exact KG support for displayed station, selected-port and amenity facts (maximum configured in `tradeoffs.yaml`) |
+| weighted cost, trade-off selector | v1: A/B use minutes-equivalent weighted cost, with A's documented TF-IDF credit floor; C additionally credits exact KG support for displayed station, selected-port and amenity facts (maximum configured in `tradeoffs.yaml`) |
 | logreg ranker | standardized training, validation, save/load, probability ranking, and missing-model fallback implemented. Config A applies its documented positive-score amenity-credit floor before ranking; zero matches remain zero (ADR 0020). Final model awaits labeled DEV plans |
 | template explainer, trade-off presenter | template explanation v0; natural, contract-grounded comparisons and KG-backed claims implemented |
 | Maps URL + approval gate | segmentation done (3 waypoints per URL, ADR 0010) |
 | harness | implemented: frozen split execution, independent planning oracle, request-understanding, grounding, ontology and trade-off metrics; the final 100-item TEST report and supplementary analyses are in `evaluations/final/` |
 | minimum-cost relaxation | integrated: penalty-ordered requests reuse the normal retrieve, filter, plan, verify, rank, and select path; changes require driver consent |
-| curated vehicle loader | done: 15 vehicles, strict validation, per-field provenance, and optional sourced AC acceptance fields (ADR 0009, ADR 0022) |
+| curated vehicle loader | done: 15 vehicles, strict validation, per-field provenance, and optional sourced AC acceptance fields (ADR 0009, ADR 0022); AC-acceptance fields are a post-evaluation improvement |
 | AFDC stations, OSM amenities, benchmark geocodes, snapshot build + manifest | done (ADR 0010, 0011); real snapshot built locally with `make snapshot-build` |
 | KG build + enrichment (C) | ontology v0.4: final namespace and PROV-O alignment (ADR 0019). Runtime rdflib graphs contain only the current route's corridor candidates and amenities; full graphs remain available for offline competency queries. The pipeline copies facts for displayed normal or relaxed alternatives into `PlanResult.evidence` (ADR 0015, issue #115) |
 | LLM parser, grounded explainer, evaluation splits/reporting | implemented; frozen TEST evaluation completed for A, B, C and C-noKG with no failed configurations, errors or LLM fallbacks |
 
-The frozen TEST run used weighted ranking for Config A, as shown in the configuration table above. The
-logistic-regression implementation was not trained or evaluated; that optional post-evaluation ablation remains
-tracked in issue #79. Changes merged after the frozen evaluation are code improvements, not evaluated features,
-unless a report explicitly identifies a separate DEV or supplementary analysis.
+The frozen TEST run used weighted ranking for Config A, as shown in the configuration table above.
+The logistic-regression implementation was not trained or evaluated; that optional
+post-evaluation ablation remains tracked in
+[upstream issue #79](https://github.com/aaryapendharkar/G9---P4-ClickLess-AI----Conversational-Agent/issues/79).
+Changes merged after the frozen evaluation are code improvements, not evaluated features, unless
+a report explicitly identifies a separate DEV or supplementary analysis.
 
 Governance note: ADRs 0017, 0019, 0020 and 0021 still have `proposed` status. The corresponding behavior is
 implemented, but those records should not be described as formally accepted until their approval sections and
@@ -147,14 +166,16 @@ fallback in its notes. The synthetic ranker tests verify this lifecycle; they do
 not replace the real labeled DEV candidate plans needed to train the final model.
 Held-out TEST labels must not be used for training or tuning.
 
-For the final evaluation Config A is set to `ranker: weighted` explicitly (issue #79),
+For the final evaluation Config A is set to `ranker: weighted` explicitly
+([upstream issue #79](https://github.com/aaryapendharkar/G9---P4-ClickLess-AI----Conversational-Agent/issues/79)),
 so it ranks exactly as it did under the silent fallback and A differs from B/C only in
 parsing and matching. Every run's `run_metadata` records `ranker`, and for `logreg` also
 `ranker_model_path` and `ranker_model_sha256` (`absent` when the artifact is missing).
 
-Configuration A's verifier measurements remain deterministic geometric estimates,
-not live road reroutes. All committed A/B/C configurations still select fixture
-routing, so tests and demos remain offline and repeatable.
+Configuration A's verifier measurements remain deterministic cached/geometric estimates rather
+than live road reroutes. All committed A/B/C configurations select cache-mode routing; bundled
+fixture demonstrations and downloaded snapshot route caches therefore remain offline and
+repeatable.
 
 Planning can evaluate many stop sequences against one unchanged route. The
 geometric measurer therefore retains the active route's geometry-wide values

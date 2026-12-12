@@ -1,4 +1,8 @@
-# Annotation guide (frozen benchmark — owner: Ian; must match `src/evaluation/schema.py`)
+# Frozen benchmark annotation guide
+
+Ian Mello led the benchmark and annotation protocol. This frozen guide must remain consistent with
+`src/evaluation/schema.py`; see the [project README](../README.md#origins-and-contributions) for the broader
+contribution record.
 
 ## One item = one line of JSON
 ```json

@@ -1,0 +1,34 @@
+name: Documentation correction
+description: Report missing, unclear, stale, or incorrect documentation
+title: "[Docs]: "
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Document or page
+      description: Provide a repository path, heading, or URL.
+      placeholder: docs/ARCHITECTURE.md — Implementation status
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is unclear or incorrect?
+      description: Quote only the smallest relevant passage.
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: Suggested correction
+      description: Include supporting source, code, result, or historical link when factual accuracy is involved.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I checked that another canonical guide does not already own this information.
+          required: true
+        - label: I did not include credentials, private data, or unrelated generated output.
+          required: true
+

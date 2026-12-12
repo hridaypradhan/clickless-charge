@@ -1,0 +1,63 @@
+name: Feature request
+description: Propose a focused improvement or new capability
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the user or engineering problem before proposing an implementation. Features merged after the frozen evaluation must not be presented as part of the published results without a new versioned evaluation.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Who needs this, and what cannot be done reliably today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Describe the smallest useful solution and any alternatives considered.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Primary area
+      options:
+        - CLI or interaction
+        - Request understanding
+        - Retrieval or knowledge graph
+        - Planning or verification
+        - Ranking or explanation
+        - Data or snapshot
+        - Benchmark or evaluation
+        - Developer experience
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: evaluation
+    attributes:
+      label: Does this affect evaluated behavior or frozen artifacts?
+      options:
+        - "No"
+        - "Yes"
+        - Unsure
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation approach
+      description: Explain the tests, data, metrics, or manual scenarios that should establish correctness.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing Issues, ADRs, and upstream history for related work.
+          required: true
+        - label: I understand that material policy or architecture changes may require an ADR.
+          required: true
+

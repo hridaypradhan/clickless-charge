@@ -1,10 +1,12 @@
 # Trade-offs: how they are weighted and shown to the driver
 
-> TA feedback: *"Consider adding more detail on how trade-offs between detour distance, charging
-> duration and preferred amenities are weighted and presented to the driver."*
+This document is the canonical description of the implemented ranking and alternative-selection
+policy. It explains how ClickLess Charge compares already-feasible itineraries, how configuration
+profiles express driver priorities, and which parts of the presentation are independently evaluated.
 
-Owners: Hriday (model + selection), Deepti (language in/out), Manas (match scores), Aarya (power
-and capacity data), Ian (evaluation). Code: `ranking/cost.py`, `ranking/tradeoffs.py`,
+Primary contributors: Hriday (model, selection, and TF-IDF credit policy), Deepti (language in/out),
+Manas (category gating and SBERT scores), Aarya (power and capacity data), and Ian (independent
+evaluation). Code: `ranking/cost.py`, `ranking/tradeoffs.py`,
 `planning/charging_time.py`, `explain/tradeoff_presenter.py`, `nlu/priority_phrases.py`,
 `configs/tradeoffs.yaml`.
 
@@ -38,14 +40,14 @@ cost = w_drive · drive_min                (includes detour driving)
   confound when comparing matchers, but it does not claim that TF-IDF and SBERT score
   distributions are identical.
 * Accessibility: only amenities tagged `wheelchair=yes` count toward `restroom_wheelchair`;
-  `unknown` never counts (proposal §II).
+  `unknown` never counts (ADRs 0003 and 0011).
 * Config C evidence coverage is the supported share of displayed station-name, selected-connector,
   selected-power and amenity-name facts. Connector and power evidence must describe the same KG
   port. A direct trip has full coverage because it displays no unsupported charging-stop facts,
   but evidence credit is activated only when the request's candidates actually contain KG
   evidence. Configs A/B and the C-without-KG ablation therefore receive zero evidence credit.
-* One-sentence explanation for the report: *"In the balanced profile we treat a lunch stop the
-  driver asked for as worth up to 15 extra minutes, and an accessible restroom as worth 20."*
+* An intuitive reading of the balanced profile is: a requested lunch stop is worth up to 15
+  additional minutes, while a requested accessible restroom is worth up to 20.
 
 ### Profiles (configs/tradeoffs.yaml)
 
@@ -63,13 +65,15 @@ once under `evidence.evidence_credit_min`; Configs A/B and the no-KG ablation
 explicitly use zero.
 
 The driver picks a profile in words ("I'm in a hurry", "no rush if there's good food") or with
-explicit overrides ("food matters more than time" → `amenity_value_min.food` up). Values are
-starting points: **tune on DEV only, then freeze before the test run** (record in an ADR).
+explicit overrides ("food matters more than time" → `amenity_value_min.food` up). The published
+values were fixed using development data before the held-out TEST run. A later change to these
+weights defines a new evaluation configuration and must not be attributed to the frozen results.
 
 ## 3. Charging duration (estimate)
 
-The proposal says we do not model vehicle-specific charging curves. We keep that honesty but
-still need a duration to trade against amenities and detours:
+The system deliberately uses a documented estimate rather than claiming a complete
+vehicle-specific charging curve. It still needs a consistent duration to trade against amenities
+and detours:
 
 * DC peak power = `min(port power, vehicle max DC power)`;
 * AC (L2/L1) usable power = `min(port or fallback power, vehicle max AC input power) × 0.9`
@@ -115,14 +119,14 @@ Other options:
   more charging (estimate); adds a lunch spot.
 ```
 
-Hriday's learning-swap presenter now translates signed deltas into natural
-directions such as *"about 10 min quicker"*, suppresses differences below one
+The trade-off presenter translates signed deltas into natural directions such as
+*"about 10 min quicker"*, suppresses differences below one
 minute, shows at most two numerical differences, labels charging time as an
 estimate, and translates internal preference keys such as `restroom_wheelchair`
 before showing them to the driver. Every displayed number still comes directly
 from `Alternative.deltas`.
 
-## 5. Evaluation additions (Ian)
+## 5. Independent evaluation
 
 | metric | what it checks |
 |---|---|
@@ -137,25 +141,20 @@ The evaluator independently implements the documented amenity-credit policy inst
 `clickless.ranking`. This preserves the independent-check boundary while preventing Config A's
 intentional score transformation from being reported as a formula/ranker mismatch.
 
-Each author adds 2 `priority_tradeoff` items (10 total). Optional, if time allows: 3–5 classmates
-choose between Recommended/alternative on 5 scripted trips; report agreement with our ranking.
+The final stored reports and supplementary analyses are under
+[`evaluations/final/`](../evaluations/final/). The [evaluation guide](../evaluations/README.md)
+defines the benchmark, independent oracle, metric implementations, and reproduction boundary.
+Those results apply to the frozen evaluated commit and configuration, not automatically to later
+changes.
 
-## 6. Text to add to the final report (draft)
-
-> Feasible itineraries are ranked by a minutes-equivalent cost that combines driving, estimated
-> charging and detour time with stop overhead, minus credits for satisfied amenity preferences
-> the driver requested. Weights come from three named profiles selectable in conversation and
-> were fixed on development data. The driver sees the recommended plan with its cost breakdown
-> and up to two Pareto-optimal alternatives described by their time differences and the
-> preferences they gain or lose; all stated differences are taken from verified plan fields.
-
-## 7. Resolved constraints and remaining decisions
+## 6. Constraints and policy boundaries
 
 - A wheelchair-accessible restroom is a hard requirement when the parsed preference is both
   `wheelchair_required` and `important`; relaxing it requires explicit driver consent. A
   `nice_to_have` accessible restroom remains a ranked preference (ADR 0003 question 3).
-- Default arrival SoC when unstated (currently 20 %) and the reserve (10 %) remain proposed in
-  ADR 0003 questions 1–2.
+- The implementation uses a 20% default arrival SoC when unstated and a 10% reserve. ADR 0003
+  questions 1–2 still have proposed governance status; the implemented values must not be
+  presented as formally accepted decisions until that record is resolved.
 
 Resolved charging policy: balanced and fastest charge just enough for the next
 leg. Comfort may top up while eating only when the stop satisfies food requested

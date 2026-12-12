@@ -1,7 +1,8 @@
 # data/snapshot/ (not in git, except this README and MANIFEST.json)
 
-## Use a snapshot someone already built
-Use the **frozen `snapshot-v1`** release for all results (`snapshot-v1-draft` is superseded). The
+## Download the frozen snapshot
+
+Use the portfolio repository's [frozen `snapshot-v1` release](https://github.com/hridaypradhan/clickless-charge/releases/tag/snapshot-v1) for all results (`snapshot-v1-draft` is superseded). The
 zip holds the files at its top level, so it is extracted **into this folder**. Run the commands
 from the repository root. GNU Make is not needed (`make snapshot-verify` is an optional alias for
 step 3).
@@ -10,14 +11,14 @@ step 3).
 
 ```powershell
 # Windows PowerShell
-Invoke-WebRequest https://github.com/aaryapendharkar/G9---P4-ClickLess-AI----Conversational-Agent/releases/download/snapshot-v1/snapshot-v1.zip -OutFile snapshot-v1.zip
-(Get-FileHash snapshot-v1.zip -Algorithm SHA256).Hash   # 45D705F111BE3EA284BF0DA95AA3E227CC2790A37B1FFD7502BCD446959EB871
+Invoke-WebRequest https://github.com/hridaypradhan/clickless-charge/releases/download/snapshot-v1/snapshot-v1.zip -OutFile snapshot-v1.zip
+(Get-FileHash snapshot-v1.zip -Algorithm SHA256).Hash   # 46ED8684FCE9FB1ED873ABCF5B4384C51E3414038BF7C2037070A016F8902E4E
 ```
 
 ```bash
 # macOS / Linux
-curl -fL -o snapshot-v1.zip https://github.com/aaryapendharkar/G9---P4-ClickLess-AI----Conversational-Agent/releases/download/snapshot-v1/snapshot-v1.zip
-shasum -a 256 snapshot-v1.zip   # 45d705f111be3ea284bf0da95aa3e227cc2790a37b1ffd7502bcd446959eb871 (Linux: sha256sum)
+curl -fL -o snapshot-v1.zip https://github.com/hridaypradhan/clickless-charge/releases/download/snapshot-v1/snapshot-v1.zip
+shasum -a 256 snapshot-v1.zip   # 46ed8684fce9fb1ed873abcf5b4384c51e3414038bf7c2037070a016f8902e4e (Linux: sha256sum)
 ```
 
 **2. Extract into `data/snapshot/`.** The zip contains `MANIFEST.json`, which is also committed, so
@@ -48,6 +49,11 @@ nothing: the extracted data files are git-ignored and `MANIFEST.json` matches th
 `.gitattributes` keeps that file's bytes (and so the snapshot id `snapshot:96dfbabb4837`) the
 same on Windows checkouts.
 
+The portfolio release was repackaged from the preserved, manifest-verified final snapshot. Its ZIP
+checksum differs from the historical upstream release because the ZIP container metadata was
+regenerated; every archived entry matches this committed frozen manifest, and the content-derived
+snapshot id remains `snapshot:96dfbabb4837`.
+
 ## Build it (Aarya; needs internet)
 1. Get a free API key at https://developer.nlr.gov/signup/ and put `NREL_API_KEY=...` in `.env`
    at the repo root (`.env` is git-ignored; never commit the key).
@@ -59,8 +65,8 @@ same on Windows checkouts.
    Every download is cached under `data/raw/` and `data/cache/`: if it stops, run it again and
    it resumes. `--refresh-afdc` forces a new AFDC download.
 4. The build loads the result back through `DataStore`, runs the validator and only writes
-   `MANIFEST.json` when nothing blocking is found. Commit only `MANIFEST.json`; share the
-   `.json` files and `routes/` through the team drive.
+   `MANIFEST.json` when nothing blocking is found. Commit only `MANIFEST.json`; distribute the
+   generated `.json` files and `routes/` as a versioned GitHub release.
 5. A normal build is a **draft** (`"frozen": false` in the manifest). `snapshot-v1` was frozen
    from the reviewed draft without a rebuild by the **snapshot freeze** workflow
    (`python -m clickless.data.freeze_snapshot`, #170): same data files, manifest marked
@@ -81,7 +87,7 @@ Before loading, `DataStore.from_config` checks that `MANIFEST.json` exists and t
 still matches its hash; a missing, changed or partly copied snapshot is refused with the list
 of files to fix. Tests always use the synthetic fixtures.
 
-## Publish a draft snapshot for the team (issue #36)
+## Publish a draft snapshot
 1. Build: `python -m clickless.data.build_snapshot` (whole US) or add `--states AZ` (trial
    region). Do **not** use `--freeze` for a draft.
 2. Report + zip: `python -m clickless.data.snapshot_report --pack results/snapshot-v1-draft.zip --out results/snapshot-report.md`
@@ -89,10 +95,9 @@ of files to fix. Tests always use the synthetic fixtures.
    It re-checks the manifest, re-runs the validator and refuses to pack if anything blocks.
 3. On GitHub: **Releases → Draft a new release**, tag `snapshot-v1-draft`, tick **Set as a
    pre-release**, attach `results/snapshot-v1-draft.zip`, publish.
-4. Paste `results/snapshot-report.md` into issue #36 with the release link. It contains every item the
-   issue asks for: retrieval windows, counts, warnings, `verify_manifest()` result, coverage of
-   the benchmark requests and the `frozen` flag.
-5. Do not commit the snapshot files (git-ignored). Teammates use the release + the verify step above.
+4. Include `results/snapshot-report.md` with the release and summarize its retrieval windows, counts,
+   warnings, `verify_manifest()` result, benchmark coverage, and `frozen` flag in the release notes.
+5. Do not commit the snapshot files (git-ignored). Consumers use the release and verification step above.
 
 ## Routes / OSRM (routes/ starts empty)
 `routing.mode: cache` (the default in configs A/B/C) only reads pre-made fixture routes, so it

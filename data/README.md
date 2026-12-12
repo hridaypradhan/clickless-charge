@@ -1,11 +1,14 @@
-# data/ (owner: Aarya)
+# Data
+
+The data layer was primarily developed by Aarya Pendharkar. See the root README and repository
+history for the full contribution record.
 
 | Folder | In git? | What |
 |---|---|---|
 | `fixtures/` | yes | Tiny **synthetic** Phoenix→Flagstaff world. Everyone develops and tests against this until the real snapshot exists. Never cite it as real data. |
 | `curated/vehicles.csv` | yes | The 15 supported model-year variants. One source URL + source type (`MANUFACTURER` / `FUELECONOMY` / `THIRD_PARTY`) per curated value, usable (not nominal) capacity only, access date per row. Loaded by `clickless.data.vehicles.load_curated_vehicles`, which rejects malformed rows (ADR 0009). |
 | `raw/` | no | Raw API pulls (AFDC JSON, Overpass JSON). Re-creatable. |
-| `snapshot/` | no (only `MANIFEST.json`) | The **frozen** normalized snapshot every configuration reads. Share the files via the team drive / a GitHub release; commit only the manifest so anyone can check hashes. |
+| `snapshot/` | no (only `MANIFEST.json`) | The **frozen** normalized snapshot every configuration reads. Generated files are distributed through the versioned [`snapshot-v1` GitHub release](https://github.com/hridaypradhan/clickless-charge/releases/tag/snapshot-v1); only the manifest is committed so anyone can verify their hashes. |
 | `cache/` | no | OSRM / geocoder caches. |
 
 Snapshot layout must match fixtures layout (`stations.json`, `vehicles.json`, `amenities.json`, `places.json`, `routes/`) so switching `data.source: fixtures → snapshot` in a config is the only change needed.

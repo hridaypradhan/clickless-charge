@@ -153,7 +153,7 @@ called `main` and the tree to be clean, so point a local `main` at `e810f93`. Do
 clone, never in your working checkout:
 
 ```powershell
-git clone https://github.com/aaryapendharkar/G9---P4-ClickLess-AI----Conversational-Agent.git clickless-repro
+git clone https://github.com/hridaypradhan/clickless-charge.git clickless-repro
 cd clickless-repro
 git checkout -B main e810f93
 pip install -e ".[dev,nlp,kg]"
