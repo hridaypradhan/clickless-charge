@@ -3,7 +3,7 @@
 [![CI](https://github.com/hridaypradhan/clickless-charge/actions/workflows/ci.yml/badge.svg)](https://github.com/hridaypradhan/clickless-charge/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![Project status: research prototype](https://img.shields.io/badge/status-research%20prototype-6f42c1)](#project-status-and-limitations)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/hridaypradhan/clickless-charge)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-0A8CCF)](https://deepwiki.com/hridaypradhan/clickless-charge)
 
 ClickLess Charge is a provenance-aware conversational agent for verified EV charging plans. It combines natural-language request understanding, deterministic itinerary planning, independent feasibility verification, knowledge-graph evidence, and a local language model.
 
